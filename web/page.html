@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="{{.Config.Lang}}" data-theme="{{.Config.Theme}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, viewport-fit=cover">
+<title>{{.Config.Title}}</title>
+<link rel="stylesheet" href="{{.Base}}/web/maplibre-gl.css">
+<link rel="stylesheet" href="{{.Base}}/web/ride.css">
+<style>:root{--scale:{{.Config.Scale}}}{{.CSS}}</style>
+</head>
+<body class="{{.Mode}}">
+{{if eq .Mode "admin"}}
+<main class="list">
+  <h1 data-t>Drivers</h1>
+  <p id="error" role="alert"></p>
+  <ul id="drivers"></ul>
+  <p id="empty" hidden data-t>No drivers yet. They sign up on the driver page.</p>
+</main>
+{{else}}
+<div id="map" aria-label="Map"></div>
+<div id="pin" hidden aria-hidden="true"></div>
+<main class="sheet" aria-live="polite">
+  <p id="error" role="alert"></p>
+  <section data-view="loading"><p data-t>One moment…</p></section>
+  <section data-view="login" hidden><h1 data-t>Sign in to ride</h1><a class="main" id="login" data-t>Sign in</a></section>
+{{if eq .Mode "rider"}}
+  <section data-view="from" hidden>
+    <h1 data-t>Where from?</h1>
+    <p data-t>Move the map until the pin is at the right place.</p>
+    <label><span data-t>Describe the place</span><input id="from_text" maxlength="200" autocomplete="off"></label>
+    <div class="row"><button type="button" id="here" data-t>My position</button><button class="main" id="set_from" data-t>Start here</button></div>
+  </section>
+  <section data-view="to" hidden>
+    <h1 data-t>Where to?</h1>
+    <label><span data-t>Describe the place</span><input id="to_text" maxlength="200" autocomplete="off"></label>
+    <div class="row"><button type="button" class="back" data-t>Back</button><button class="main" id="set_to" data-t>Go there</button></div>
+  </section>
+  <form data-view="book" hidden>
+    <p id="trip"></p>
+    <fieldset id="vehicles"><legend class="hide" data-t>Vehicle</legend></fieldset>
+    <div class="two">
+      <label><span data-t>Name</span><input id="name" required maxlength="100" autocomplete="name"></label>
+      <label><span data-t>Phone</span><input id="phone" required maxlength="30" type="tel" autocomplete="tel"></label>
+    </div>
+    <label><span data-t>Note for the driver</span><input id="note" maxlength="300" autocomplete="off"></label>
+    <div class="row"><button type="button" class="back" data-t>Back</button><button class="main" id="book"></button></div>
+  </form>
+  <section data-view="searching" hidden>
+    <h1 data-t>Looking for a driver</h1>
+    <div class="road" aria-hidden="true"><i></i></div>
+    <p class="price"></p>
+    <button type="button" class="cancel" data-t>Cancel the ride</button>
+  </section>
+  <section data-view="ride" hidden>
+    <h1 id="status"></h1>
+    <p class="plate" id="plate"></p>
+    <p id="driver"></p>
+    <p class="price"></p>
+    <div class="row"><a class="main call" data-t>Call the driver</a><button type="button" class="cancel" data-t>Cancel the ride</button></div>
+  </section>
+  <form data-view="rate" hidden>
+    <h1 data-t>You are there</h1>
+    <p class="price"></p>
+    <fieldset class="stars"><legend data-t>How was the ride?</legend>
+      <label><input type="radio" name="stars" value="1" required><span>1</span></label><label><input type="radio" name="stars" value="2"><span>2</span></label><label><input type="radio" name="stars" value="3"><span>3</span></label><label><input type="radio" name="stars" value="4"><span>4</span></label><label><input type="radio" name="stars" value="5"><span>5</span></label>
+    </fieldset>
+    <label><span data-t>Tell us more (optional)</span><input id="stars_note" maxlength="500" autocomplete="off"></label>
+    <div class="row"><button type="button" id="skip" data-t>Skip</button><button class="main" data-t>Send stars</button></div>
+  </form>
+{{else}}
+  <form data-view="signup" hidden>
+    <h1 data-t>Drive with us</h1>
+    <div class="two">
+      <label><span data-t>Name</span><input id="name" required maxlength="100" autocomplete="name"></label>
+      <label><span data-t>Phone</span><input id="phone" required maxlength="30" type="tel" autocomplete="tel"></label>
+    </div>
+    <div class="two">
+      <label><span data-t>Vehicle</span><select id="vehicle"></select></label>
+      <label><span data-t>Plate number</span><input id="plate_in" required maxlength="30" autocomplete="off"></label>
+    </div>
+    <button class="main" data-t>Send</button>
+  </form>
+  <section data-view="waiting" hidden><h1 data-t>We are checking your details</h1><p data-t>You can start when the owner has approved you.</p><button type="button" class="edit" data-t>Change my details</button></section>
+  <section data-view="offline" hidden><h1 data-t>You are offline</h1><p id="stars"></p><div class="row"><button type="button" class="edit" data-t>Change my details</button><button type="button" class="main" id="online" data-t>Start work</button></div></section>
+  <section data-view="online" hidden><h1 data-t>Waiting for a ride</h1><p data-t>Keep this page open, the phone sends your position.</p><button type="button" id="offline" data-t>Stop work</button></section>
+  <section data-view="offer" hidden>
+    <h1><span class="price"></span></h1>
+    <p id="offer_trip"></p>
+    <p class="places"></p>
+    <div class="time" aria-hidden="true"><i id="time"></i></div>
+    <div class="row"><button type="button" data-step="decline" data-t>No</button><button type="button" class="main" data-step="accept" data-t>Take the ride</button></div>
+  </section>
+  <section data-view="job" hidden>
+    <h1 id="status"></h1>
+    <p class="places"></p>
+    <p id="rider"></p>
+    <p class="price"></p>
+    <div class="row"><a class="call" data-t>Call</a><a id="navigate" target="_blank" rel="noopener" data-t>Navigate</a></div>
+    <button type="button" class="main" id="next"></button>
+    <button type="button" class="cancel" data-t>I cannot come</button>
+  </section>
+{{end}}
+</main>
+{{end}}
+<script type="application/json" id="settings">{{.Settings}}</script>
+<script type="module" src="{{.Base}}/web/ride.js"></script>
+</body>
+</html>
