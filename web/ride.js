@@ -295,11 +295,17 @@ async function page() {
   await load()
   if (view == "login") return
   let live = null
-  if (S.live) {
+  const listen = () => {
     live = new EventSource(S.live + "?topic=user:me")
     live.addEventListener("ready", load)
     live.addEventListener("ride", load)
     live.addEventListener("position", (e) => { const p = JSON.parse(e.data); if (S.mode == "rider" && now?.ride) { now.position = p; draw(now.ride, p) } })
+  }
+  if (S.live) {
+    listen()
+    // A page that the browser keeps for "Back" must not hold one of its 6 connections.
+    addEventListener("pagehide", () => live.close())
+    addEventListener("pageshow", (e) => { if (e.persisted) listen() })
   }
   // Also without live events, or when one is lost.
   let last = Date.now()
